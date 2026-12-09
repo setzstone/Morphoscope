@@ -7,7 +7,7 @@ Part of the [Scale Space](https://reddit.com/r/ScaleSpace) project.
 
 *Shapes that formed by themselves inside morphoscopes.*
 
-A morphoscope is an instrument for watching shapes form by themselves. This presentation explains how one works, from the first idea (zoom) to the instrument itself.
+A morphoscope is a tool that uses a tuned medium to interact with scale-invariant structure. This presentation explains how one works, from the first idea (zoom) to the instrument itself.
 
 ## Just run it
 
