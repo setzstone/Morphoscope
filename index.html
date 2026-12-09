@@ -368,7 +368,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
     <header class="wh">
       <svg class="burst" viewBox="0 0 400 400" aria-hidden="true"><g id="burst-rays"></g></svg>
       <h1 class="series">How a Morphoscope Works</h1>
-      <p class="sub">A morphoscope is a tool that uses a tuned medium to interact with scale-invariant structure. Every picture in the circle came from one. These fourteen short parts explain how one works. You can go through each part yourself, or turn on Autoplay to watch it play on its own.</p>
+      <p class="sub">A morphoscope is a tool that uses a tuned medium to interact with scale-invariant structure. These fourteen short parts explain how one works. You can go through each part yourself, or turn on Autoplay to watch it play on its own.</p>
       <figure class="eyepiece" aria-label="Shapes that formed by themselves inside morphoscopes">
         <div class="lens"><img id="eye-a" alt="" decoding="async"><img id="eye-b" alt="" decoding="async"></div>
         <figcaption id="eye-cap" aria-live="off"></figcaption>
@@ -15160,7 +15160,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
         head: "A morphoscope is a tool that uses a tuned medium to interact with scale-invariant structure.",
         line: "Tap the third stand.",
         pay: "A morphoscope does not use lenses. It keeps a material in a state where forms keep appearing, so you can watch them.",
-        word: ["morphoscope", "An instrument that keeps a material in a state where forms keep appearing, so you can watch them and move between them."],
+        word: ["morphoscope", "A tool that uses a tuned medium to interact with scale-invariant structure."],
         voice: ["Here again are the three stands.", "A telescope makes far things look near. A microscope makes small things look large.", "The third stand lights up.", "It does not bend light at all. Instead, it keeps a material in a special state where forms keep appearing.", "Morpho means shape, and scope means a tool for looking."],
         scene: threeScene,
         goal: (v, s) => s.st.on,
@@ -16600,7 +16600,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       {
         head: "How a Morphoscope Works",
         line: "",
-        voice: ["How a Morphoscope Works", "A morphoscope is a tool that uses a tuned medium to interact with scale-invariant structure.", "Every picture here came from one.", "These fourteen short parts explain how one works."],
+        voice: ["How a Morphoscope Works", "A morphoscope is a tool that uses a tuned medium to interact with scale-invariant structure.", "These fourteen short parts explain how one works."],
         controls: [{ type: "button", id: "next", label: "Next picture", pri: true }],
         scene: galleryScene(SHOWN),
         auto: async (h) => {
@@ -16610,8 +16610,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
           };
           await h.say(0);
           await h.par(h.say(1), nx(1600));
-          await h.par(h.say(2), nx(1400));
-          await h.par(h.say(3), nx(1800));
+          await h.par(h.say(2), (async () => {
+            await nx(1200);
+            await nx(1600);
+          })());
           await h.wait(900);
         }
       }
