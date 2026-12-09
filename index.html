@@ -332,8 +332,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
 #app.pres .word span{font-size:calc(var(--fw) * .036)}
 .tw-off{color:transparent}
 /* the word being spoken: a soft marker in the part's accent behind it, which does not move the text (core.js: KARA) */
-:is(#line,#head,#word,#kicker) .kw{border-radius:.2em;transition:background-color .1s ease,box-shadow .1s ease}
-:is(#line,#head,#word,#kicker) .kw.on{color:var(--ink);background:color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:0 0 0 .13em color-mix(in srgb,var(--acc) 34%,transparent)}
+:is(#line,#head,#word,#kicker,#wall) .kw{border-radius:.2em;transition:background-color .1s ease,box-shadow .1s ease}
+:is(#line,#head,#word,#kicker,#wall) .kw.on{color:var(--ink);background:color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:0 0 0 .13em color-mix(in srgb,var(--acc) 34%,transparent)}
 /* the presentation's ground: a dark charcoal with a faint grain and a soft light from above, whatever the theme */
 :root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 #app.pres,#pres-title{background-color:#131417;background-image:radial-gradient(120% 80% at 50% 36%,rgba(255,255,255,.04),rgba(0,0,0,.42) 80%),var(--grain)}
@@ -1474,8 +1474,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
             if (busy) synth.cancel();
           } catch {
           }
-          const my2 = ++token, full = items.join(" "), parts = full.match(/[^.!?;:]+[.!?;:]*\s*/g) || [];
-          let i = 0, at = 0;
+          const my2 = ++token, parts = items.join(" ").match(/[^.!?;:]+[.!?;:]*\s*/g) || [];
+          let i = 0;
           const fail = () => {
             if (my2 !== token) return;
             token++;
@@ -1497,10 +1497,9 @@ body.lside #dl,body.rside #dr{visibility:visible}
               res(true);
               return;
             }
-            const raw = parts[i++], lead = raw.length - raw.trimStart().length, from = at + lead, s = raw.trim(), u = new window.SpeechSynthesisUtterance(s);
-            at += raw.length;
+            const s = parts[i++].trim(), u = new window.SpeechSynthesisUtterance(s);
             u.onboundary = (e) => {
-              if (my2 === token && (!e.name || e.name === "word") && api.onword) api.onword(full, from + (e.charIndex || 0));
+              if (my2 === token && (!e.name || e.name === "word") && api.onword) api.onword(s, e.charIndex || 0);
             };
             keep = u;
             if (voice) {
@@ -2152,8 +2151,18 @@ body.lside #dl,body.rside #dr{visibility:visible}
   }
   var karaKey = (s) => vnorm(s).replace(/[^\p{L}\p{N}' ]/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
   function karaFor(text2) {
-    const t = karaKey(text2);
-    for (const el of [$("line"), $("head"), $("word").querySelector("span"), $("kicker")]) if (el && el._words && el._words.length && el._words[0].isConnected && karaKey(el._text) === t) return el._words;
+    const want = vnorm(text2).split(" ").map(karaKey);
+    if (!want.some(Boolean)) return null;
+    for (const el of [$("line"), $("head"), $("word").querySelector("span"), $("kicker"), ...$("wall").querySelectorAll(".series,.sub")]) {
+      const ws = el && el._words;
+      if (!ws || !ws.length || !ws[0].isConnected) continue;
+      const keys = ws.map((w) => karaKey(w.textContent));
+      for (let i = 0; i + want.length <= keys.length; i++) {
+        let k = 0;
+        while (k < want.length && keys[i + k] === want[k]) k++;
+        if (k === want.length) return { ws, off: i };
+      }
+    }
     return null;
   }
   function karaFrame(now) {
@@ -2169,26 +2178,27 @@ body.lside #dl,body.rside #dr{visibility:visible}
   }
   VOX.onplay = (text2, d, ms, t0, off2) => {
     karaStop();
-    const ws = karaFor(text2);
-    if (!ws || !d) return;
+    const m = karaFor(text2);
+    if (!m || !d) return;
     let a = 0;
-    const starts = d.map((x) => (a += x) * 10);
-    if (off2 == null ? starts.length !== ws.length : off2 + starts.length > ws.length) return;
-    KARA = { ws, starts, t0, end: ms + 150, i: -1, off: off2 || 0 };
+    const starts = d.map((x) => (a += x) * 10), n = vnorm(text2).split(" ").length;
+    if (off2 == null ? starts.length !== n : off2 + starts.length > n) return;
+    KARA = { ws: m.ws, starts, t0, end: ms + 150, i: -1, off: m.off + (off2 || 0) };
   };
   VOX.onword = (text2, at) => {
-    const ws = karaFor(text2);
-    if (!ws) return;
-    if (!KARA || KARA.ws !== ws) {
+    const m = karaFor(text2);
+    if (!m) return;
+    if (!KARA || KARA.ws !== m.ws || KARA.starts) {
       karaStop();
-      KARA = { ws, i: -1 };
+      KARA = { ws: m.ws, i: -1, off: 0 };
     }
+    const words = vnorm(text2).split(" ");
     let n = 0, i = 0;
-    for (; i < ws.length; i++) {
-      n += ws[i].textContent.length + 1;
+    for (; i < words.length; i++) {
+      n += words[i].length + 1;
       if (at < n) break;
     }
-    karaLight(Math.min(i, ws.length - 1));
+    karaLight(m.off + Math.min(i, words.length - 1));
   };
   VOX.onstop = () => karaStop();
   var WIDE = window.matchMedia("(min-width:880px) and (min-aspect-ratio:11/10)");
@@ -2553,6 +2563,24 @@ body.lside #dl,body.rside #dr{visibility:visible}
   function introLines() {
     const title = $("wall").querySelector(".series").textContent.trim(), sub = $("wall").querySelector(".sub").textContent.trim();
     return [`${title}.`, ...(sub.match(/[^.!?]+[.!?]+/g) || [sub]).map((x) => x.trim()).filter((x) => !/\bautoplay\b/i.test(x))];
+  }
+  function wordSpans(el, text2) {
+    el.textContent = "";
+    const ws = [];
+    text2.split(/(\s+)/).forEach((p) => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) {
+        el.append(p);
+        return;
+      }
+      const w = document.createElement("span");
+      w.className = "kw";
+      w.textContent = p;
+      ws.push(w);
+      el.appendChild(w);
+    });
+    el._text = text2;
+    el._words = ws;
   }
   var introTok = 0;
   var introGo = null;
@@ -3246,6 +3274,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       else if (e.key === "ArrowLeft") back();
     });
     window.addEventListener("hashchange", route);
+    $("wall").querySelectorAll(".series,.sub").forEach((el) => wordSpans(el, el.textContent.trim()));
     voiceSheet();
     stagePointer();
     route(true);
