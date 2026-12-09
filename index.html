@@ -177,9 +177,13 @@ html[data-theme="dark"] use.rd{stroke:var(--brass2)}
 #line{margin:0;font:400 clamp(15.5px,4.15vw,18px)/1.4 var(--text);color:var(--ink2);max-width:33em;min-height:2.8em}
 #line.pay{color:var(--ink);font-weight:500}
 #app[data-mode="watch"] #line{color:var(--ink)}
-.label.in #head{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.label.in #line{animation:rise .5s .07s cubic-bezier(.2,.8,.2,1) both}
-.label.in .controls{animation:rise .5s .14s cubic-bezier(.2,.8,.2,1) both}
+.label.in #head{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.label.in #line{animation:rise .5s .34s cubic-bezier(.2,.8,.2,1) backwards}
+.label.in .controls{animation:rise .5s .42s cubic-bezier(.2,.8,.2,1) backwards}
+/* step transitions: the old step's picture and words fade out, then the new step's fade in, headline first and copy after (core.js: stepTo, leave) */
+#cv{transition:opacity .28s ease,transform .28s ease}
+#app.leaving #cv,#app.entering #cv{opacity:0;transform:scale(.985)}
+#app.leaving :is(#head,#line,#word,#plaques,.controls),#app.leaving-words :is(#head,#line,#word,#plaques){opacity:0;transform:translateY(-6px);transition:opacity .22s ease,transform .22s ease}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .word{display:none;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:7px 12px 8px;border-left:3px solid var(--acc);background:var(--wordbg);border-radius:0 6px 6px 0;align-self:flex-start;max-width:100%}
 .word.on{display:flex;animation:stamp .5s cubic-bezier(.2,1.5,.4,1) both}
@@ -1942,7 +1946,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
     const b = cur(), h = mkH(tok, false), part = E.part;
     try {
       dbg("enter", `${part.id}.${E.bi}${b.kind ? " " + b.kind : ""}`);
-      await h.wait(120);
+      await h.waitRaw(Math.max(120, (E.headUntil || 0) - E.eng + 150));
       if (b.auto) await b.auto(h);
       else await h.sayAll();
       h.end();
@@ -1962,6 +1966,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       if (E.bi < part.beats.length - 1) {
         const cut = E.pres && (PRES_CUTS[part.id] || []).find((c) => c[0] === E.bi + 1);
         if (cut) await presHang(h, cut[1]);
+        await leave(h);
         enter(E.bi + 1);
       } else if (PARTS[part.id + 1]) {
         if (E.scene && E.scene.turn) {
@@ -1976,6 +1981,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
             await h.waitRaw(PRES_HOLD - TURN_MS / 2);
           }
         }
+        await leave(h);
         openPart(part.id + 1, "watch", true, null, "seq");
       } else {
         E.finished = true;
@@ -1988,6 +1994,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
   var PRES_HOLD = 2e3;
   async function presHang(h, hook) {
     dbg("hang", hook);
+    app.classList.add("leaving-words");
+    await h.waitRaw(OUT_MS);
     app.classList.add("hang");
     $("word").classList.remove("on");
     clearInterval(cardTimer);
@@ -1996,9 +2004,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
     l.textContent = "";
     l.classList.remove("pay");
     $("head").textContent = "";
+    app.classList.remove("leaving-words");
     $("kicker").textContent = "Up next";
     await h.speak("Up next.");
-    typeText($("head"), hook);
+    typeText($("head"), hook, HEAD_CPS);
     await h.speak(hook);
     dbg("hold");
     await h.waitRaw(PRES_HOLD);
@@ -2158,6 +2167,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
     hand.hide();
     E.bi = clamp(bi, 0, part.beats.length - 1);
     const b = cur();
+    clearTimeout(leaving);
+    leaving = 0;
+    app.classList.add("entering");
+    app.classList.remove("leaving", "leaving-words");
     if (E.scene && E.scene.destroy) E.scene.destroy();
     E.scene = null;
     E.ctl = {};
@@ -2168,7 +2181,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
     E.doneAt = 0;
     $("kicker").textContent = b.kind === "title" ? `Part ${part.id} of 14` : b.kind === "brick" ? `End of Part ${part.id}` : E.pres ? part.id ? `Part ${part.id}, ${part.name}` : "Introduction" : `${part.name}, step ${b.no} of ${part.count}`;
     app.classList.remove("hang");
-    const headMs = typeText($("head"), b.head);
+    const headMs = typeText($("head"), b.head, HEAD_CPS);
+    E.headUntil = E.eng + (E.pres ? headMs : HEAD_MS);
     dbg("head", b.head);
     {
       const l = $("line");
@@ -2189,6 +2203,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       box14.appendChild(c.el);
     });
     E.scene = b.scene({ v: E.v, sfx: SFX, part, beat: b, P, pres: E.pres, open: (id) => openPart(id, E.mode) });
+    requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove("entering")));
     const lab = $("label");
     lab.classList.remove("in");
     void lab.offsetWidth;
@@ -2231,14 +2246,43 @@ body.lside #dl,body.rside #dr{visibility:visible}
     if (E.mode === "watch") {
       if (E.paused) setPaused(false, true);
       runWatch(E.token);
-    } else if (E.read && SFX.on && VOX.can()) VOX.say(b.voice);
+    } else if (E.read && SFX.on && VOX.can()) {
+      const tk = E.token;
+      setTimeout(() => {
+        if (tk === E.token) VOX.say(b.voice);
+      }, HEAD_MS);
+    }
+  }
+  var OUT_MS = 240;
+  var HEAD_MS = 420;
+  var HEAD_CPS = 64;
+  var leaving = 0;
+  function stepTo(bi) {
+    if (leaving) {
+      clearTimeout(leaving);
+      leaving = 0;
+      enter(bi);
+      return;
+    }
+    E.token++;
+    VOX.stop();
+    hand.hide();
+    app.classList.add("leaving");
+    leaving = setTimeout(() => {
+      leaving = 0;
+      enter(bi);
+    }, OUT_MS);
+  }
+  async function leave(h) {
+    app.classList.add("leaving");
+    await h.waitRaw(OUT_MS);
   }
   var TURN_MS = 1150;
   var turning = 0;
   function back() {
     if (!E.part) return;
     if (E.bi > 0) {
-      enter(E.bi - 1);
+      stepTo(E.bi - 1);
       return;
     }
     const prev = PARTS[E.part.id - 1];
@@ -2248,7 +2292,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
   function next() {
     const part = E.part;
     if (E.bi < part.beats.length - 1) {
-      enter(E.bi + 1);
+      stepTo(E.bi + 1);
       return;
     }
     if (!PARTS[part.id + 1]) {
@@ -2257,7 +2301,11 @@ body.lside #dl,body.rside #dr{visibility:visible}
     }
     const tok = E.token, go = () => {
       turning = 0;
-      if (tok === E.token) openPart(part.id + 1, E.mode, E.chain, null, "seq");
+      if (tok !== E.token) return;
+      app.classList.add("leaving");
+      setTimeout(() => {
+        if (tok === E.token) openPart(part.id + 1, E.mode, E.chain, null, "seq");
+      }, OUT_MS);
     };
     if (turning === tok || !(E.scene && E.scene.turn)) {
       go();
