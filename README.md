@@ -1,1 +1,1 @@
-# ScaleSpace
+# Morphoscope
