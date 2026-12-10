@@ -17061,7 +17061,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
     PL.init(0.02);
     const tex = off(T, T), tg = tex.getContext("2d"), IM = tg.createImageData(T, T), D32 = new Uint32Array(IM.data.buffer), CNT = new Uint8Array(T * T);
     const MIDI = 69, LAMP = LAMF(MIDI);
-    let LIVE = 0, since = 0, M22 = 36, IN = 0, OFF = 0, W1 = 0, W2 = 0, LX = 0, LY = -1, TW = 0, DA = 0, FRM = 0, WPV = 0, WCK = 0, glow = 0;
+    let LIVE = 0, since = 0, M22 = -1, IN = 0, sgn = 1, OFF = 0, W1 = 0, W2 = 0, LX = 0, LY = -1, TW = 0, DA = 0, FRM = 0, WPV = 0, WCK = 0, glow = 0;
     let QG = 0, QRA = 0, QR0 = 1, QA2 = 0, QB2 = 0, QA3 = 0, QB3 = 0, QCX = 0, QCY = -1, QIR2 = 1, QSP = 0;
     const st = { tuned: 0, wasOff: false, cool: 0, moved: 0 };
     function disturb() {
@@ -17253,6 +17253,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
           since += h;
           LIVE += (1 - LIVE) * (1 - Math.exp(-h / 0.08));
           PL.step(0.3 + 0.75 * Math.exp(-since / 0.22), LAMP, clamp(Math.round(h * (since < 1 ? 720 : 240)), 2, 24));
+          if (M22 < 0) M22 = cents * cents;
+          if (ac > 0.5) sgn = cents > 0 ? 1 : -1;
           M22 += (cents * cents - M22) * (1 - Math.exp(-h / 0.25));
           IN = M22 <= (IN ? 25 : 9) ? 1 : 0;
           const fresh = LIVE < 0.3, g = Math.tanh((ac > 2 ? ac - 2 : 0) / 22);
@@ -17272,7 +17274,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
           DA = (DA + SPIN * h) % TAU;
           glow += ((IN ? 1 : 0) - glow) * (1 - Math.exp(-h / 0.12));
         }
-        const inTune = !!IN;
+        const inTune = !!IN, read = M22 < 0 ? cents : sgn * Math.sqrt(M22), shown = Math.round(read) || 0;
         if (miss > 0.3) st.wasOff = true;
         if (inTune && st.wasOff) st.tuned += dt;
         else if (!inTune) st.tuned = 0;
@@ -17325,11 +17327,11 @@ body.lside #dl,body.rside #dr{visibility:visible}
         c.lineTo(5.2 * K, 0);
         stroke(c, "rgba(160,185,220,.22)", 1.3 * K);
         c.restore();
-        text(c, inTune ? "in tune" : d < 0 ? "flat" : "sharp", 96, 110, { font: "d", size: 58, weight: 600, color: inTune ? P.acc : P.rose });
-        text(c, `${d > 0 ? "+" : ""}${Math.round(cents)} cents`, 98, 152, { size: 31, weight: 600, color: P.iv2 });
+        text(c, inTune ? "in tune" : read < 0 ? "flat" : "sharp", 96, 110, { font: "d", size: 58, weight: 600, color: inTune ? P.acc : P.rose });
+        text(c, `${shown > 0 ? "+" : ""}${shown} cents`, 98, 152, { size: 31, weight: 600, color: P.iv2 });
         text(c, "22,000 grains", 904, 92, { size: 28, align: "right", color: P.iv2 });
         text(c, "the note A", 904, 128, { size: 28, align: "right", color: P.iv2 });
-        text(c, inTune ? "The lines are sharp, and the ring is lit." : d > 0 ? "Loose sand at the top means sharp." : "Loose sand at the bottom means flat.", 500, 962, { size: 29, align: "center", color: P.iv2 });
+        text(c, inTune ? "The lines are sharp, and the ring is lit." : read > 0 ? "Loose sand at the top means sharp." : "Loose sand at the bottom means flat.", 500, 962, { size: 29, align: "center", color: P.iv2 });
       }
     };
   }
