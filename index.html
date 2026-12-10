@@ -71,6 +71,9 @@ button:focus-visible,[tabindex]:focus-visible,select:focus-visible,input:focus-v
 #wall{height:100%;overflow:hidden;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) max(18px,calc(50% - 420px)) calc(env(safe-area-inset-bottom,0px) + 16px);outline:none}
 .wtop{position:relative;z-index:2;display:flex;align-items:center;gap:12px}
 .brand{flex:1;min-width:0;margin:0;height:14px;display:flex;justify-content:center}
+/* the wordmark stays centered on the bar however many icons sit at its right (the hamburger pushes them there) */
+.wtop .brand{position:absolute;inset:0;margin:auto;pointer-events:none}
+.wtop>[data-drw="l"]{margin-right:auto}
 .brand svg{height:14px;width:auto;display:block;fill:var(--ink)}
 .wh{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:clamp(10px,3svh,30px) 2px 0}
 .burst{position:absolute;left:-38%;top:-38%;width:176%;height:176%;pointer-events:none;opacity:.42;-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent);mask-image:radial-gradient(closest-side,#000 60%,transparent)}
@@ -288,6 +291,9 @@ body.lside #dl,body.rside #dr{visibility:visible}
 .drw .kicker{margin:0}
 .dhead{display:flex;flex-direction:column;gap:4px}
 .dhead .tally{margin:0;font-size:14px}
+/* the list's heading shares its row with the full screen icon; the close button, shown only to the keyboard, moves aside for it */
+.dhead .dtop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
+.can-fs #dl .dx{right:66px}
 .dfoot{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
 .credit{margin:0;color:var(--ink3);font-size:12.5px;line-height:1.42}
 .pnl{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
@@ -363,6 +369,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
     <div class="wtop">
       <button type="button" class="ib" data-drw="l" aria-label="All parts" aria-haspopup="dialog" aria-expanded="false" aria-controls="dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none"/></svg></button>
       <p class="brand"><svg viewBox="118 132 1321 152" role="img" aria-label="Scale Space"><path d="M140 136h54v18h-54zM122 154h36v18h-36zM194 154h18v18h-18zM122 172h36v18h-36zM122 190h54v18h-54zM140 208h54v18h-54zM158 226h54v18h-54zM122 244h18v18h-18zM176 244h36v18h-36zM140 262h54v18h-54zM247 136h72v18h-72zM229 154h36v18h-36zM319 154h18v18h-18zM229 172h36v18h-36zM229 190h36v18h-36zM229 208h36v18h-36zM229 226h36v18h-36zM229 244h36v18h-36zM319 244h18v18h-18zM247 262h72v18h-72zM372 136h72v18h-72zM354 154h36v18h-36zM426 154h36v18h-36zM354 172h36v18h-36zM426 172h36v18h-36zM354 190h36v18h-36zM426 190h36v18h-36zM354 208h108v18h-108zM354 226h36v18h-36zM426 226h36v18h-36zM354 244h36v18h-36zM426 244h36v18h-36zM354 262h36v18h-36zM426 262h36v18h-36zM479 136h36v18h-36zM479 154h36v18h-36zM479 172h36v18h-36zM479 190h36v18h-36zM479 208h36v18h-36zM479 226h36v18h-36zM479 244h36v18h-36zM479 262h90v18h-90zM586 136h90v18h-90zM586 154h36v18h-36zM586 172h36v18h-36zM586 190h72v18h-72zM586 208h36v18h-36zM586 226h36v18h-36zM586 244h36v18h-36zM586 262h90v18h-90z"/><path d="M882 136h54v18h-54zM864 154h36v18h-36zM936 154h18v18h-18zM864 172h36v18h-36zM864 190h54v18h-54zM882 208h54v18h-54zM900 226h54v18h-54zM864 244h18v18h-18zM918 244h36v18h-36zM882 262h54v18h-54zM971 136h90v18h-90zM971 154h36v18h-36zM1043 154h36v18h-36zM971 172h36v18h-36zM1043 172h36v18h-36zM971 190h36v18h-36zM1043 190h36v18h-36zM971 208h90v18h-90zM971 226h36v18h-36zM971 244h36v18h-36zM971 262h36v18h-36zM1113 136h72v18h-72zM1095 154h36v18h-36zM1167 154h36v18h-36zM1095 172h36v18h-36zM1167 172h36v18h-36zM1095 190h36v18h-36zM1167 190h36v18h-36zM1095 208h108v18h-108zM1095 226h36v18h-36zM1167 226h36v18h-36zM1095 244h36v18h-36zM1167 244h36v18h-36zM1095 262h36v18h-36zM1167 262h36v18h-36zM1238 136h72v18h-72zM1220 154h36v18h-36zM1310 154h18v18h-18zM1220 172h36v18h-36zM1220 190h36v18h-36zM1220 208h36v18h-36zM1220 226h36v18h-36zM1220 244h36v18h-36zM1310 244h18v18h-18zM1238 262h72v18h-72zM1345 136h90v18h-90zM1345 154h36v18h-36zM1345 172h36v18h-36zM1345 190h72v18h-72zM1345 208h36v18h-36zM1345 226h36v18h-36zM1345 244h36v18h-36zM1345 262h90v18h-90z"/><g transform="translate(-22.5,0.5)"><path fill-rule="evenodd" transform="translate(126.154,127.235) scale(1.02968) translate(-122.000000,271.046149) scale(0.1,-0.1)" d="M7565 2279 l-7 -21 28 -55 27 -55 -16 -32 -15 -31 -13 -55 -12 -55 -9 -18 -9 -18 -5 -67 -5 -66 -3 -4 -4 -3 -35 31 -36 31 -12 37 -12 37 -32 70 -33 70 -12 38 -12 38 -13 6 -14 5 -74 -35 -75 -35 -7 -11 -7 -12 13 -16 13 -15 43 6 42 5 16 -15 15 -16 -6 -9 -5 -9 20 -55 21 -55 5 -32 6 -33 12 -21 12 -21 37 -56 38 -56 10 -6 10 -6 0 -9 0 -9 -37 0 -38 1 -33 10 -33 10 -19 -17 -18 -16 5 -18 5 -19 23 -12 23 -12 11 7 12 7 12 -10 12 -9 38 -13 38 -12 39 -53 40 -54 26 -18 26 -18 20 -18 20 -19 31 -9 32 -9 37 5 36 6 7 -22 8 -23 -29 -24 -28 -25 24 7 25 7 33 36 32 36 0 19 0 18 39 0 38 0 90 -45 90 -45 12 -26 11 -26 16 6 15 6 27 -14 27 -14 15 16 14 16 1 25 0 26 -51 33 -52 32 -6 15 -5 14 -73 37 -72 36 -46 14 -45 13 -27 78 -28 78 -20 32 -19 32 -40 11 -40 10 -5 18 -5 17 -11 60 -12 61 16 76 16 77 0 40 0 40 11 25 12 25 -36 54 -37 55 -16 6 -16 6 -23 0 -24 0 -6 -21z"/></svg></p>
+      <button type="button" class="ib" data-fs aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button type="button" class="ib" data-drw="r" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="dr"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M9.84 5.03 L10.38 2.54 L13.62 2.54 L14.16 5.03 L15.41 5.54 L17.54 4.16 L19.84 6.46 L18.46 8.59 L18.97 9.84 L21.46 10.38 L21.46 13.62 L18.97 14.16 L18.46 15.41 L19.84 17.54 L17.54 19.84 L15.41 18.46 L14.16 18.97 L13.62 21.46 L10.38 21.46 L9.84 18.97 L8.59 18.46 L6.46 19.84 L4.16 17.54 L5.54 15.41 L5.03 14.16 L2.54 13.62 L2.54 10.38 L5.03 9.84 L5.54 8.59 L4.16 6.46 L6.46 4.16 L8.59 5.54Z"/><circle cx="12" cy="12" r="3.2" fill="none"/></svg></button>
     </div>
     <header class="wh">
@@ -430,7 +437,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
 <div id="cat" aria-hidden="true"></div>
 <aside id="dl" class="drw" role="dialog" aria-modal="true" aria-label="All parts" aria-hidden="true" inert>
   <button type="button" class="dx" data-close aria-label="Close the list of parts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none"/></svg></button>
-  <div class="dhead"><p class="kicker">All parts</p><p class="tally" id="dl-tally"></p></div>
+  <div class="dhead"><div class="dtop"><p class="kicker">All parts</p><button type="button" class="ib" data-fs aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><p class="tally" id="dl-tally"></p></div>
   <section class="ladder" id="ladder" aria-label="Parts">
     <div class="drum-win" id="drum-win">
       <div class="drum-scene"><div class="drum" id="drum"></div></div>
@@ -3018,6 +3025,36 @@ body.lside #dl,body.rside #dr{visibility:visible}
     }, 3e3);
     if (presReady && E.part && (E.bi < E.part.beats.length - 1 || PARTS[E.part.id + 1])) next();
   }
+  function fullScreen() {
+    const d = document, el = d.documentElement, can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled), btns = d.querySelectorAll("[data-fs]");
+    const on = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+    const show = () => {
+      const f = on(), t = f ? "Leave full screen" : "Full screen";
+      btns.forEach((b) => {
+        b.hidden = !can;
+        b.setAttribute("aria-label", t);
+        b.title = t;
+        b.querySelector("path").setAttribute("d", f ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+      });
+    };
+    btns.forEach((b) => b.addEventListener("click", () => {
+      SFX.unlock();
+      SFX.tap();
+      try {
+        if (on()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+        else {
+          const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
+          if (r && r.catch) r.catch(() => {
+          });
+        }
+      } catch {
+      }
+    }));
+    d.addEventListener("fullscreenchange", show);
+    d.addEventListener("webkitfullscreenchange", show);
+    el.classList.toggle("can-fs", can);
+    show();
+  }
   var settingsShow = () => {
   };
   function voiceSheet() {
@@ -3280,6 +3317,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       else SFX.tap();
     });
     $("snd").setAttribute("aria-pressed", String(SFX.on));
+    fullScreen();
     const begin = () => {
       const d = doneSet(), p = SERIES.find((x) => PARTS[x.id] && !d.has(x.id)) || SERIES[0], on = autoOn();
       const go = () => openPart(p.id, on ? "watch" : "explore", on, null, "home");
