@@ -303,10 +303,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
 /* toggle buttons (Autoplay, Sounds, Read aloud): a box that shows a check mark while the setting is on */
 .btn.tg{position:relative;gap:10px}
 .btn.tg[aria-pressed="true"]{background:var(--card);color:var(--ink)}
-.btn.tg::before{content:"";width:17px;height:17px;flex:0 0 auto;box-sizing:border-box;border:1.5px solid currentColor;border-radius:4px}
-.btn.tg[aria-pressed="true"]::before{background:var(--ink);border-color:var(--ink)}
-.btn.tg[aria-pressed="true"]::after{content:"";position:absolute;left:26.5px;top:50%;width:4.5px;height:9px;margin-top:-6.5px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.btn.sm.tg::after{left:20.5px}
+/* the box and its tick are one element, so the tick stays on the box wherever the button places it (a wide button centers its contents) */
+.btn.tg .ck{position:relative;width:17px;height:17px;flex:0 0 auto;box-sizing:border-box;border:1.5px solid currentColor;border-radius:4px}
+.btn.tg[aria-pressed="true"] .ck{background:var(--ink);border-color:var(--ink)}
+.btn.tg[aria-pressed="true"] .ck::after{content:"";position:absolute;left:5px;top:.5px;width:4.5px;height:9px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .bar .tg{flex:0 0 auto}
 
 /* ---------- presentation: one part, full screen, for recording a vertical video. The case, the headline and the captions sit in a 9:16
@@ -373,7 +373,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       </figure>
       <div class="starts">
         <button type="button" class="btn pri" id="start">Start</button>
-        <button type="button" class="btn tg" data-auto aria-pressed="false">Autoplay</button>
+        <button type="button" class="btn tg" data-auto aria-pressed="false"><span class="ck" aria-hidden="true"></span>Autoplay</button>
         <button type="button" class="btn" id="skip-intro" hidden>Skip the introduction</button>
       </div>
       <div class="wvoice">
@@ -388,7 +388,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
     <header class="bar">
       <button type="button" class="ib" data-drw="l" aria-label="All parts" aria-haspopup="dialog" aria-expanded="false" aria-controls="dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none"/></svg></button>
       <p class="where"><b id="w-part"></b><span id="w-name"></span></p>
-      <button type="button" class="btn sm tg" data-auto aria-pressed="false">Autoplay</button>
+      <button type="button" class="btn sm tg" data-auto aria-pressed="false"><span class="ck" aria-hidden="true"></span>Autoplay</button>
       <button type="button" class="ib" data-drw="r" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="dr"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M9.84 5.03 L10.38 2.54 L13.62 2.54 L14.16 5.03 L15.41 5.54 L17.54 4.16 L19.84 6.46 L18.46 8.59 L18.97 9.84 L21.46 10.38 L21.46 13.62 L18.97 14.16 L18.46 15.41 L19.84 17.54 L17.54 19.84 L15.41 18.46 L14.16 18.97 L13.62 21.46 L10.38 21.46 L9.84 18.97 L8.59 18.46 L6.46 19.84 L4.16 17.54 L5.54 15.41 L5.03 14.16 L2.54 13.62 L2.54 10.38 L5.03 9.84 L5.54 8.59 L4.16 6.46 L6.46 4.16 L8.59 5.54Z"/><circle cx="12" cy="12" r="3.2" fill="none"/></svg></button>
     </header>
 
@@ -453,8 +453,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
   </div>
   <div class="pnl">
     <p class="pl">Sound</p>
-    <button type="button" class="btn sm tg" id="snd" aria-pressed="true">Sounds</button>
-    <button type="button" class="btn sm tg" id="vox-read" aria-pressed="false">Read aloud when Autoplay is off</button>
+    <button type="button" class="btn sm tg" id="snd" aria-pressed="true"><span class="ck" aria-hidden="true"></span>Sounds</button>
+    <button type="button" class="btn sm tg" id="vox-read" aria-pressed="false"><span class="ck" aria-hidden="true"></span>Read aloud when Autoplay is off</button>
   </div>
   <div class="pnl">
     <p class="pl">Voice</p>
