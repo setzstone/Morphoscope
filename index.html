@@ -395,7 +395,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
 .btn.tg[aria-pressed="true"] .ck::after{content:"";position:absolute;left:5px;top:.5px;width:4.5px;height:9px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg);animation:tick .24s cubic-bezier(.3,1.6,.5,1)}
 .btn.tg .ck{transition:background-color .15s ease,border-color .15s ease}
 @keyframes tick{from{transform:rotate(45deg) scale(.2);opacity:0}to{transform:rotate(45deg) scale(1);opacity:1}}
-.bar .tg{flex:0 0 auto}
+#app[data-view="wall"]~#dr #pnl-play{display:none}   /* on the front page Autoplay sits beside Start; inside a part it is in the settings menu */
 
 /* ---------- presentation: one part, full screen, for recording a vertical video. The case, the headline and the captions sit in a 9:16
    frame in the middle of the screen; no buttons and no fingertip. A tap anywhere shows Back for three seconds. */
@@ -478,7 +478,6 @@ body.lside #dl,body.rside #dr{visibility:visible}
     <header class="bar">
       <button type="button" class="ib" data-drw="l" aria-label="All parts" aria-haspopup="dialog" aria-expanded="false" aria-controls="dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none"/></svg></button>
       <p class="where"><b id="w-part"></b><span id="w-name"></span></p>
-      <button type="button" class="btn sm tg" data-auto aria-pressed="false"><span class="ck" aria-hidden="true"></span>Autoplay</button>
       <button type="button" class="ib" data-drw="r" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="dr"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M9.84 5.03 L10.38 2.54 L13.62 2.54 L14.16 5.03 L15.41 5.54 L17.54 4.16 L19.84 6.46 L18.46 8.59 L18.97 9.84 L21.46 10.38 L21.46 13.62 L18.97 14.16 L18.46 15.41 L19.84 17.54 L17.54 19.84 L15.41 18.46 L14.16 18.97 L13.62 21.46 L10.38 21.46 L9.84 18.97 L8.59 18.46 L6.46 19.84 L4.16 17.54 L5.54 15.41 L5.03 14.16 L2.54 13.62 L2.54 10.38 L5.03 9.84 L5.54 8.59 L4.16 6.46 L6.46 4.16 L8.59 5.54Z"/><circle cx="12" cy="12" r="3.2" fill="none"/></svg></button>
     </header>
 
@@ -538,6 +537,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
 <aside id="dr" class="drw" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true" inert>
   <button type="button" class="dx" data-close aria-label="Close the settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M9.84 5.03 L10.38 2.54 L13.62 2.54 L14.16 5.03 L15.41 5.54 L17.54 4.16 L19.84 6.46 L18.46 8.59 L18.97 9.84 L21.46 10.38 L21.46 13.62 L18.97 14.16 L18.46 15.41 L19.84 17.54 L17.54 19.84 L15.41 18.46 L14.16 18.97 L13.62 21.46 L10.38 21.46 L9.84 18.97 L8.59 18.46 L6.46 19.84 L4.16 17.54 L5.54 15.41 L5.03 14.16 L2.54 13.62 L2.54 10.38 L5.03 9.84 L5.54 8.59 L4.16 6.46 L6.46 4.16 L8.59 5.54Z"/><circle cx="12" cy="12" r="3.2" fill="none"/></svg></button>
   <p class="kicker">Settings</p>
+  <div class="pnl" id="pnl-play">
+    <p class="pl">Play</p>
+    <button type="button" class="btn sm tg" data-auto aria-pressed="false"><span class="ck" aria-hidden="true"></span>Autoplay</button>
+  </div>
   <div class="pnl">
     <p class="pl">Look</p>
     <div class="seg" role="group" aria-label="Theme"><button type="button" data-theme-v="dark">Dark</button><button type="button" data-theme-v="light">Light</button></div>
@@ -3966,8 +3969,30 @@ body.lside #dl,body.rside #dr{visibility:visible}
     if (presReady && E.part && (E.bi < E.part.beats.length - 1 || PARTS[E.part.id + 1])) next();
   }
   function fullScreen() {
-    const d = document, el = d.documentElement, can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled), btns = d.querySelectorAll("[data-fs]");
+    const d = document, el = d.documentElement, can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled), btns = d.querySelectorAll("[data-fs]"), KEY = "mw-fs";
     const on = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+    let want = false, away = -1e9, refused = 0, deciding = 0;
+    try {
+      want = sessionStorage.getItem(KEY) === "1";
+    } catch {
+    }
+    const keep = (v) => {
+      want = v;
+      refused = 0;
+      try {
+        sessionStorage.setItem(KEY, v ? "1" : "0");
+      } catch {
+      }
+    };
+    const enter2 = () => {
+      try {
+        const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
+        if (r && r.catch) r.catch(() => {
+          if (++refused >= 3) keep(false);
+        });
+      } catch {
+      }
+    };
     const show = () => {
       const f = on(), t = f ? "Leave full screen" : "Full screen";
       btns.forEach((b) => {
@@ -3977,21 +4002,48 @@ body.lside #dl,body.rside #dr{visibility:visible}
         b.querySelector("path").setAttribute("d", f ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
       });
     };
+    const changed = () => {
+      show();
+      clearTimeout(deciding);
+      deciding = 0;
+      if (on()) {
+        keep(true);
+        return;
+      }
+      if (!want) return;
+      const t0 = performance.now();
+      deciding = setTimeout(() => {
+        deciding = 0;
+        if (on() || d.hidden || away >= t0 - 1500) return;
+        keep(false);
+      }, 700);
+    };
+    const gone = () => {
+      away = performance.now();
+    };
+    const again2 = (e) => {
+      if (!want || !can || deciding || on() || d.hidden) return;
+      if (e.type === "keydown" && (e.key === "Escape" || e.metaKey || e.ctrlKey || e.altKey)) return;
+      enter2();
+    };
     btns.forEach((b) => b.addEventListener("click", () => {
       SFX.unlock();
       SFX.tap();
       try {
-        if (on()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-        else {
-          const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
-          if (r && r.catch) r.catch(() => {
-          });
-        }
+        if (on()) {
+          keep(false);
+          (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+        } else enter2();
       } catch {
       }
     }));
-    d.addEventListener("fullscreenchange", show);
-    d.addEventListener("webkitfullscreenchange", show);
+    d.addEventListener("fullscreenchange", changed);
+    d.addEventListener("webkitfullscreenchange", changed);
+    d.addEventListener("visibilitychange", gone);
+    window.addEventListener("blur", gone);
+    window.addEventListener("pagehide", gone);
+    window.addEventListener("pointerup", again2, true);
+    window.addEventListener("keydown", again2, true);
     el.classList.toggle("can-fs", can);
     show();
   }
@@ -4324,8 +4376,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
       VOX.prime();
       const on = !autoOn();
       SFX.flip(on);
-      if (E.part) setMode(on ? "watch" : "explore");
-      else {
+      if (E.part) {
+        setMode(on ? "watch" : "explore");
+        if (on && PZ) drwShut();
+      } else {
         showAuto(on);
         if (on) begin();
       }
