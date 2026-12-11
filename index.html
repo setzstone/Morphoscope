@@ -2354,7 +2354,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
     }
     return api;
   })();
-  var E = { eng: 0, inset: { s: 1, ox: 0 }, fitV: 0, fitK: 1, tight: false, pres: false, from: "home", part: null, bi: 0, mode: "explore", paused: false, speed: 1, token: 0, scene: null, ctl: {}, v: {}, done: false, t: 0, clock: 0, read: store.get("mw-read") !== "0", chain: false, demo: false, finished: false };
+  var E = { eng: 0, inset: { s: 1, ox: 0 }, fitV: 0, fitK: 1, tight: false, top: false, pres: false, from: "home", part: null, bi: 0, mode: "explore", paused: false, speed: 1, token: 0, scene: null, ctl: {}, v: {}, done: false, t: 0, clock: 0, read: store.get("mw-read") !== "0", chain: false, demo: false, finished: false };
   var app;
   var cv;
   var cx;
@@ -2490,13 +2490,14 @@ body.lside #dl,body.rside #dr{visibility:visible}
     const set = (nv, user) => {
       nv = clamp(nv, d.min, d.max);
       if (d.step) nv = Math.round(nv / d.step) * d.step;
+      if (user && d.snap != null && Math.abs(nv - d.snap) <= 0.06 * span) nv = d.snap;
       if (nv === v) return;
       const prev = v;
       v = nv;
       E.v[d.id] = v;
       paint2();
       if (user) {
-        if (d.stops && Math.floor(prev / d.stops + 1e-6) !== Math.floor(v / d.stops + 1e-6) || d.stops && (v === d.max || v === d.min)) {
+        if (d.snap != null ? v === d.snap || v === d.max || v === d.min : d.stops && Math.floor(prev / d.stops + 1e-6) !== Math.floor(v / d.stops + 1e-6) || d.stops && (v === d.max || v === d.min)) {
           SFX.stop(Math.round((v - d.min) / span * 9));
           again(th, "pop");
         } else if (d.tick && Math.floor(prev / d.tick + 1e-6) !== Math.floor(v / d.tick + 1e-6)) SFX.tick(Math.round((v - d.min) / span * 12));
@@ -2530,7 +2531,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       if (k) {
         e.preventDefault();
         userTouch();
-        set(v + k * (d.step || span / 40), true);
+        set(d.snap != null && v === d.snap ? v + k * 0.065 * span : v + k * (d.step || span / 40), true);
       }
     });
     paint2();
@@ -3392,7 +3393,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
       E.ctl[d.id] = c;
       box14.appendChild(c.el);
     });
-    E.scene = b.scene({ v: E.v, sfx: SFX, part, beat: b, P, pres: E.pres, open: (id) => openPart(id, E.mode), set: (id, val) => {
+    E.scene = b.scene({ v: E.v, sfx: SFX, part, beat: b, P, pres: E.pres, open: (id) => id ? openPart(id, E.mode) : openIntro(), set: (id, val) => {
       const k = E.ctl[id];
       if (k && k.set) k.set(val);
     } });
@@ -3699,8 +3700,21 @@ body.lside #dl,body.rside #dr{visibility:visible}
     introGo = null;
     go();
   }
+  var begin = () => {
+  };
+  function openIntro() {
+    const watching = E.part ? E.mode === "watch" : autoOn();
+    VOX.prime();
+    showWall();
+    E.top = true;
+    if (watching) begin();
+  }
   function showWall() {
     drwShut(true);
+    E.top = false;
+    E.paused = false;
+    $("pp").dataset.paused = "0";
+    $("pp").classList.remove("ready");
     E.token++;
     VOX.stop();
     hand.hide();
@@ -3751,7 +3765,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
   }
   function buildLadder(stay) {
     const win = $("drum-win"), drum = $("drum"), track = $("drum-track"), done = doneSet(), keep = stay && LAD.rows.length ? win.scrollTop : null;
-    const nextP = !done.size && PARTS[0] || SERIES.find((s) => PARTS[s.id] && !done.has(s.id)), h = LAD.h;
+    const nextP = [PARTS[0], ...SERIES].find((s) => s && PARTS[s.id] && !done.has(s.id)), h = LAD.h;
     $("lad-defs").innerHTML = ladderDefs(done);
     drum.textContent = "";
     track.textContent = "";
@@ -3771,7 +3785,8 @@ body.lside #dl,body.rside #dr{visibility:visible}
         SFX.unlock();
         SFX.tap();
         drwShut(true);
-        openPart(id, E.part ? E.mode : autoOn() ? "watch" : "explore");
+        if (intro) openIntro();
+        else openPart(id, E.part ? E.mode : autoOn() ? "watch" : "explore");
       });
       go.addEventListener("focus", () => drumTo(k, true));
       const pl = document.createElement("button");
@@ -4484,9 +4499,10 @@ body.lside #dl,body.rside #dr{visibility:visible}
     });
     $("snd").setAttribute("aria-pressed", String(SFX.on));
     fullScreen();
-    const begin = () => {
+    begin = () => {
       if (app.classList.contains("dive")) return;
-      const d = doneSet(), p = !d.size && PARTS[0] || SERIES.find((x) => PARTS[x.id] && !d.has(x.id)) || SERIES[0], on = autoOn();
+      const d = doneSet(), p = E.top && PARTS[0] || [PARTS[0], ...SERIES].find((x) => x && PARTS[x.id] && !d.has(x.id)) || SERIES[0], on = autoOn();
+      E.top = false;
       const go = () => dive(() => openPart(p.id, on ? "watch" : "explore", on, null, "home"));
       VOX.preload(p.id);
       withIntro(go, on);
@@ -18461,7 +18477,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
         line: "Drag the Tune slider until the sand settles into sharp lines.",
         pay: "When the plate was in tune, the sand formed sharp lines. When it was out of tune, the sand shook loose.",
         voice: ["Intunist came out in November 2026. It is based on Chladni's sand plate.", "Its medium is twenty-two thousand grains of sand on a virtual plate. One short equation makes the plate ripple, with every ripple the same distance apart.", "You tune it by ear. When it is out of tune, the sand shakes loose.", "When it is in tune, the lines become sharp, and a ring lights up.", "Your hearing tells you when the setting is right."],
-        controls: [{ type: "slider", id: "tune", label: "Tune", min: -1, max: 1, value: 0.6, tick: 0.1, stops: 1, marks: 10, fmt: false }, { type: "link", id: "out", to: "intunist", label: "Intunist on itch.io" }],
+        controls: [{ type: "slider", id: "tune", label: "Tune", min: -1, max: 1, value: 0.6, tick: 0.1, snap: 0, marks: 10, fmt: false }, { type: "link", id: "out", to: "intunist", label: "Intunist on itch.io" }],
         scene: intunistScene,
         goal: (v, s) => s.st.tuned > 2,
         auto: async (h) => {
@@ -18669,7 +18685,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
   // src/p00.js
   var away = () => (Math.random() < 0.5 ? -1 : 1) * (0.62 + 0.33 * Math.random());
   var start = (side) => () => E.mode === "watch" || E.pres ? side * 0.85 : away();
-  var DIAL = (id, label, side) => ({ type: "slider", id, label, min: -1, max: 1, value: start(side), tick: 0.1, stops: 1, marks: 10, fmt: false });
+  var DIAL = (id, label, side) => ({ type: "slider", id, label, min: -1, max: 1, value: start(side), tick: 0.1, snap: 0, marks: 10, fmt: false });
   var SCRAMBLE = { type: "button", id: "scramble", label: "Scramble", cut: true };
   var says = (c, s, on, y = 132) => {
     if (s) text(c, s, 60, y, { size: 31, weight: 600, color: on ? P.acc : P.iv });
@@ -18891,7 +18907,7 @@ body.lside #dl,body.rside #dr{visibility:visible}
         line: "Drag the Energy flow slider until creatures appear.",
         pay: "Near the middle of the dial, the cells bonded into creatures.",
         voice: ["This is a simple version of Entropia, the first Scale Space morphoscope.", "Energy flows into its grid of cells, and one dial sets how much.", "With too little, nothing moves.", "With too much, everything merges into a single blob.", "Near the middle of the dial, the cells bond into creatures."],
-        controls: [{ type: "slider", id: "flow", label: "Energy flow", min: 0, max: 1, value: () => flowOf(start(1)()), tick: 0.05, stops: 0.5, marks: 10, fmt: false }, SCRAMBLE],
+        controls: [{ type: "slider", id: "flow", label: "Energy flow", min: 0, max: 1, value: () => flowOf(start(1)()), tick: 0.05, snap: 0.5, marks: 10, fmt: false }, SCRAMBLE],
         scene: entropiaToy,
         goal: (v, s) => s.st.life > 0.85,
         auto: async (h) => {
